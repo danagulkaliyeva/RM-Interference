@@ -1,12 +1,46 @@
 #Treatment assignment 
-randomization1 <- function(N,K){
-  i=(1:N)
-  df<-data.frame(i=(1:N), j=replicate(N, sample(1:K, size = 1)))
-  df$Zi<-rbinom(N, size=1, prob=0.5)
-  df$Wj<-as.integer(ave(df$Zi,df$j)>0)
+randomization1 <- function(N, K, Kj) {
+  
+  # Assign individuals to K households
+  # Ensure that every household has at least one individual
+  j <- c(1:K, sample(1:K, N-K, replace = TRUE))
+  j <- sample(j)
+  
+  df <- data.frame(
+    i = 1:N,
+    j = j
+  )
+  
+  # Stage 1: Randomly select Kj households for treatment
+  treated_households <- sample(1:K, size = Kj, replace = FALSE)
+  
+  df$Kj <- as.integer(df$j %in% treated_households)
+  
+  # Stage 2: Randomly select one individual in each treated household
+  df$Zi <- 0
+  
+  for (h in treated_households) {
+    individuals <- which(df$j == h)
+    treated_individual <- sample(individuals, size = 1)
+    df$Zi[treated_individual] <- 1
+  }
+  
+  # Household-level treatment indicator
+  df$Wj <- as.integer(ave(df$Zi, df$j, FUN = max) > 0)
+  
+  # Household size
   df$nj <- ave(df$i, df$j, FUN = length)
+  
   df
 }
+
+# Example
+N <- 1000
+K <- 200
+Kj <- 100
+
+data <- randomization1(N, K, Kj)
+
 
 #Generating outcomes for H1:
 gen_uy<-function(df, a){df$u=rnorm(nrow(df))
@@ -63,28 +97,6 @@ data<-randomization1(N,K)
 data1<-gen_uy(data, data$Zi)
 #set.seed(100)
 data2<-gen_uyint(data, data$Zi, data$j)
-
-
-
-
-#Calculating p_values without interference
-data<-data1
-data_new<-notreated(data, data$Zi)
-selected<-selectuntreat(data_new,data_new$j)
-test_spillover(selected$Wj, selected$y)
-p_H1<-p_val(1000, selected$Wj, selected$y)
-p_valsH1<-replicate(100, p_val(1000, selected$Wj, selected$y)$p)
-mean(p_valsH1<0.05)
-
-#Calculating p_values without interference
-data<-data2
-data_new<-notreated(data, data$Zi)
-selected<-selectuntreat(data_new,data_new$j)
-test_spillover(selected$Wj, selected$y)
-p_H1<-p_val(100, selected$Wj, selected$y)
-p_valsnotH1<-replicate(100, p_val(1000, selected$Wj, selected$y)$p)
-mean(p_valsnotH1<0.05)
-
 
 simulate_p <- function(interference, R = 100, B = 1000) {
 
