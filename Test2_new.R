@@ -3,7 +3,8 @@ randomization1 <- function(N, K, Kj) {
   
   # Assign individuals to K households
   # Ensure that every household has at least one individual
-  j <- c(1:K, sample(1:K, N-K, replace = TRUE))
+  j <- c(rep(1:K, each = 2), sample(1:K, N - 2*K, replace = TRUE))
+  
   j <- sample(j)
   
   df <- data.frame(
@@ -42,7 +43,7 @@ Kj <- 100
 data <- randomization1(N, K, Kj)
 
 
-#Generating outcomes for H1:
+#Generating outcomes for H0:
 gen_uy<-function(df, a){df$u=rnorm(nrow(df))
 df$y=a+df$u
 df}
@@ -70,38 +71,50 @@ p_val <- function(B, selected) {
   w <- selected$Wj
   y <- selected$y
 
-  # Conditional exposure probabilities
-  p_j <- 1 - 1 / (2^selected$nj - 1)
-
   t0 <- test_spillover(w, y)
 
   # Draw from conditional randomization distribution
   t_b <- replicate(B, {
-    wb <- rbinom(length(w), size = 1, prob = p_j)
+    
+    # Exactly Kj treated households
+    wb <- integer(K)
+    
+    treated <- sample(seq_len(K), size = Kj, replace = FALSE)
+    
+    wb[treated] <- 1
+    
     test_spillover(wb, y)
   })
-
+  
   p <- (1 + sum(t_b >= t0)) / (B + 1)
 
   list(t0 = t0, t_b = t_b, p = p)
 }
   
-
-#Generating individuals and households
-N<-1000
-K<-200
-data<-randomization1(N,K)
-
 #Checking if outcomes with and without interference make sense
 #set.seed(100)
 data1<-gen_uy(data, data$Zi)
 #set.seed(100)
 data2<-gen_uyint(data, data$Zi, data$j)
 
+#Calculating p_values without interference
+data<-data1
+data_new<-notreated(data, data$Zi)
+selected<-selectuntreat(data_new,data_new$j)
+test_spillover(selected$Wj, selected$y)
+p_val(1000, selected)$p
+
+#Calculating p_values with interference
+data<-data2
+data_new<-notreated(data, data$Zi)
+selected<-selectuntreat(data_new,data_new$j)
+test_spillover(selected$Wj, selected$y)
+p_val(100, selected)$p
+
 simulate_p <- function(interference, R = 100, B = 1000) {
 
   replicate(R, {
-    data <- randomization1(1000, 200)
+    data <- randomization1(N, K, Kj)
 
     if (interference) {
       data <- gen_uyint(data, data$Zi, data$j)
