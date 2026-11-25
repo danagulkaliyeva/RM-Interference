@@ -64,28 +64,6 @@ data1<-gen_uy(data, data$Zi)
 #set.seed(100)
 data2<-gen_uyint(data, data$Zi, data$j)
 
-
-
-
-#Calculating p_values without interference
-data<-data1
-data_new<-notreated(data, data$Zi)
-selected<-selectuntreat(data_new,data_new$j)
-test_spillover(selected$Wj, selected$y)
-p_H1<-p_val(1000, selected$Wj, selected$y)
-p_valsH1<-replicate(100, p_val(1000, selected$Wj, selected$y)$p)
-mean(p_valsH1<0.05)
-
-#Calculating p_values without interference
-data<-data2
-data_new<-notreated(data, data$Zi)
-selected<-selectuntreat(data_new,data_new$j)
-test_spillover(selected$Wj, selected$y)
-p_H1<-p_val(100, selected$Wj, selected$y)
-p_valsnotH1<-replicate(100, p_val(1000, selected$Wj, selected$y)$p)
-mean(p_valsnotH1<0.05)
-
-
 simulate_p <- function(interference, R = 100, B = 1000) {
 
   replicate(R, {
