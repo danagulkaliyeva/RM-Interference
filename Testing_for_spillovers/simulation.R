@@ -36,3 +36,5 @@ ggplot(results, aes(x = gamma, y = rejection_rate)) +
     title = "Rejection Probability by Spillover Effect"
   ) +
   theme_minimal()
+
+
