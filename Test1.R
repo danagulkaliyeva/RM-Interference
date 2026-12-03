@@ -1,15 +1,15 @@
 #DGP under H0(no causal relationship)
-data_H1f = function(n=30, beta0=0, beta1=1){
-  u <- rnorm(n)
+data_H0f <- function(n=30){
   w <- rbinom(n, size=1, prob=0.5)
-  y <- beta0 + beta1*w + u
+  y <- rnorm(n)
   data.frame(w=w,y=y)
 }
 
 #DGP under H1(with causal relationship)
-data_H0f <- function(n=30){
+data_H1f = function(n=30, beta0=0, beta1=1){
+  u <- rnorm(n)
   w <- rbinom(n, size=1, prob=0.5)
-  y <- rnorm(n)
+  y <- beta0 + beta1*w + u
   data.frame(w=w,y=y)
 }
 
