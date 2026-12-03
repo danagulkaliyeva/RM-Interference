@@ -15,7 +15,7 @@ randomization1 <- function(N, K, Kj) {
   # Stage 1: Randomly select Kj households for treatment
   treated_households <- sample(1:K, size = Kj, replace = FALSE)
   
-  df$Kj <- as.integer(df$j %in% treated_households)
+  df$Wj <- as.integer(df$j %in% treated_households)
   
   # Stage 2: Randomly select one individual in each treated household
   df$Zi <- 0
@@ -25,9 +25,6 @@ randomization1 <- function(N, K, Kj) {
     treated_individual <- sample(individuals, size = 1)
     df$Zi[treated_individual] <- 1
   }
-  
-  # Household-level treatment indicator
-  df$Wj <- as.integer(ave(df$Zi, df$j, FUN = max) > 0)
   
   # Household size
   df$nj <- ave(df$i, df$j, FUN = length)
