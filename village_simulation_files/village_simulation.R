@@ -25,7 +25,7 @@ p_H1 <- simulate_p_village(population, M1, delta = -0.5,
 cat("Estimated power (delta=-0.5):", mean(p_H1 <= alpha), "\n")
 
 # Size and power curve across between-household spillover strengths.
-deltas <- c(-1, -0.5, -0.2, -0.1, 0)
+deltas <- c(-2, -1, -0.5, -0.2, -0.1, 0, 0.1, 0.2, 0.5, 1, 2)
 results <- tibble(
   delta = deltas,
   rejection_rate = vapply(deltas, function(d) {
