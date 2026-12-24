@@ -94,24 +94,44 @@ select_village_focals <- function(df) {
 }
 
 # Absolute difference in means for the focal exposure contrast a vs b.
-test_spillover <- function(e, y) {
+test_spillover2 <- function(e, y) {
   stopifnot(length(e) == length(y), all(e %in% c(0, 1)))
   if (all(e == 0) || all(e == 1)) stop("Both exposure groups must be present.")
   abs(mean(y[e == 0]) - mean(y[e == 1]))
 }
 
+test_spillover3 <- function(e, y) {
+  stopifnot(length(e) == length(y), all(e %in% c(0, 1, 2)))
+  if (none(e, \(x) x==0) || none(e, \(x) x==1) || none(e, \(x) x==2)) stop("All exposure groups must be present.")
+  max(abs(mean(y[e == 0]) - mean(y[e == 1])), abs(mean(y[e == 1]) - mean(y[e == 2])), abs(mean(y[e == 0]) - mean(y[e == 2])))
+}
+
+sample_villhouse<-function(selected){
+wj<-numeric(length(selected$y))
+vl<-numeric(length(selected$y))
+t_v<-sample(unique(selected$l), 1)
+t_j<-sample(unique(selected[selected$l==t_v,]$j), 1)
+wj[t_j]<-1
+vl[which(selected$l==t_v)]<-1
+e1<-wj+vl
+return(e1)}
 # Monte Carlo conditional randomization test.
 # Permuting focal village exposures is justified by the uniformity result.
 # sample(e) preserves exactly M1 exposed focal units, but samples
 # permutations with replacement across Monte Carlo replications.
-p_val_village <- function(B, selected) {
+p_val_village <- function(B, selected, joint=FALSE) {
   stopifnot(B >= 1, !anyDuplicated(selected$village))
-  e <- selected$Ev
   y <- selected$y
-  stopifnot(all(e == selected$Vv))
-
-  t0 <- test_spillover(e, y)
-  t_b <- replicate(B, test_spillover(sample(e), y))
+  
+  if(joint==FALSE){
+  e <- selected$Ev
+  t0 <- test_spillover2(e, y)
+  t_b <- replicate(B, test_spillover2(sample(e), y))}
+  
+  if(joint==TRUE){
+    e<-selected$Ej
+    t0 <- test_spillover3(e, y)
+    t_b <- replicate(B, test_spillover3(sample_villhouse(selected), y))}
 
   p <- (1 + sum(t_b >= t0)) / (B + 1)
   list(t0 = t0, t_b = t_b, p = p)
