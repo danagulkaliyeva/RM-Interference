@@ -20,18 +20,26 @@ stopifnot(
 )
 
 focal_v<-data[c(4,9,12), ]
-focal_j<-data[c(2, 4, 6, 9, 10, 12, 15), ]
 
 set.seed(100)
-distr<-p_val_village(B = 100, selected = focal_v)$t_b
-unique(distr)
-h<-hist(distr, freq=FALSE)
+distr<-p_val_village(B = 100, selected = focal_v)
+unique(distr$t_b)
+h<-hist(distr$t_b, freq=FALSE)
+unique(diff(h$breaks))[1]*h$density
+
+#Example2
+focal_h<-data[c(3,5,7), ]
+set.seed(100)
+distr<-p_val_village(B = 10000, selected = focal_j)
+unique(distr$t_b)
+h<-hist(distr$t_b, freq=FALSE)
 unique(diff(h$breaks))[1]*h$density
 
 #Example3
+focal_j<-data[c(2, 4, 6, 9, 10, 12, 15), ]
 set.seed(100)
 sample_villhouse(focal_j)
-distr<-p_val_village(B = 10000, selected = focal_j, joint=TRUE)$t_b
-unique(distr)
-h<-hist(distr, freq=FALSE)
+distr<-p_val_village(B = 10000, selected = focal_j, joint=TRUE)
+unique(distr$t_b)
+h<-hist(distr$t_b, freq=FALSE)
 unique(diff(h$breaks))[1]*h$density
