@@ -13,7 +13,7 @@ assigned <- randomization_village(population, M1)
 
 # Checks for the three-stage design.
 stopifnot(
-  n_distinct(assigned$village[assigned$Vv == 1]) == M1,
+  n_distinct(assigned$l[assigned$Vl == 1]) == M1,
   n_distinct(assigned$j[assigned$Wj == 1]) == M1,
   sum(assigned$Zi) == M1
 )

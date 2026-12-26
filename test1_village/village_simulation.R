@@ -51,3 +51,27 @@ print(power_plot)
 write_csv(results, "village_rejection_rates.csv")
 ggsave("village_rejection_curve.png", plot = power_plot,
        width = 7, height = 4.5, dpi = 300)
+
+
+
+
+# 
+
+set.seed(100)
+
+population_fixed <- population
+population_fixed$u <- rnorm(nrow(population_fixed))
+
+# Empirical size
+p_H0_fixed <- simulate_p_village(
+  population_fixed, M1 = 20, delta = 0, R = 1000
+)
+
+mean(p_H0_fixed <= 0.05)
+
+# Empirical power
+p_H1_fixed <- simulate_p_village(
+  population_fixed, M1 = 20, delta = -0.5, R = 1000
+)
+
+mean(p_H1_fixed <= 0.05)

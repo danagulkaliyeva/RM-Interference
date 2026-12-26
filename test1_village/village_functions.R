@@ -16,7 +16,7 @@ generate_population_village <- function(N, K, M) {
   df <- tibble::tibble(
     i = seq_len(N),
     j = j,
-    village = village_of_household[j]
+    l = village_of_household[j]
   )
 
   df %>%
@@ -30,15 +30,15 @@ generate_population_village <- function(N, K, M) {
 #   (2) exactly one treated household in each treated village;
 #   (3) exactly one treated individual in each treated household.
 randomization_village <- function(df, M1) {
-  villages <- sort(unique(df$village))
+  villages <- sort(unique(df$l))
   M <- length(villages)
   stopifnot(M1 >= 1, M1 < M)
 
   treated_villages <- sample(villages, size = M1, replace = FALSE)
-  df$Vv <- as.integer(df$village %in% treated_villages)
+  df$Vl <- as.integer(df$l %in% treated_villages)
 
   treated_households <- vapply(treated_villages, function(v) {
-    sample(unique(df$j[df$village == v]), size = 1)
+    sample(unique(df$j[df$l == v]), size = 1)
   }, integer(1))
   df$Wj <- as.integer(df$j %in% treated_households)
 
@@ -48,9 +48,6 @@ randomization_village <- function(df, M1) {
     df$Zi[treated_i] <- 1L
   }
 
-  # 1 if another household in the individual's village is treated.
-  # Under this design, Vv and Wj are binary, with Wj <= Vv.
-  df$Ev <- df$Vv - df$Wj
   df
 }
 
@@ -61,9 +58,14 @@ randomization_village <- function(df, M1) {
 generate_outcomes_village <- function(df, delta = 0,
                                       a = 0, tau = 1, gamma = -0.5,
                                       sigma = 1) {
+  if (!"u" %in% names(df)) {
   df$u <- rnorm(nrow(df), mean = 0, sd = sigma)
+  }
+  
+  # df$u <- rnorm(nrow(df), mean = 0, sd = sigma)
+  
   df$S <- df$Wj - df$Zi  # treated household members other than self
-  df$Ev <- df$Vv - df$Wj # treated individuals in other village households
+  df$Ev <- df$Vl - df$Wj # treated individuals in other village households
 
   df$y <- a + tau*df$Zi + gamma*df$S + delta*df$Ev + df$u
   df
@@ -75,21 +77,21 @@ select_village_focals <- function(df) {
   eligible <- df %>% dplyr::filter(Wj == 0)
 
   focal_households <- eligible %>%
-    dplyr::distinct(village, j) %>%
-    dplyr::group_by(village) %>%
+    dplyr::distinct(l, j) %>%
+    dplyr::group_by(l) %>%
     dplyr::slice_sample(n = 1) %>%
     dplyr::ungroup()
 
   selected <- eligible %>%
-    dplyr::semi_join(focal_households, by = c("village", "j")) %>%
-    dplyr::group_by(village) %>%
+    dplyr::semi_join(focal_households, by = c("l", "j")) %>%
+    dplyr::group_by(j) %>%
     dplyr::slice_sample(n = 1) %>%
     dplyr::ungroup() %>%
-    dplyr::arrange(village)
+    dplyr::arrange(l)
 
-  stopifnot(nrow(selected) == dplyr::n_distinct(df$village),
+  stopifnot(nrow(selected) == dplyr::n_distinct(df$l),
             all(selected$Zi == 0), all(selected$Wj == 0),
-            all(selected$Ev == selected$Vv))
+            all(selected$Ev == selected$Vl))
   selected
 }
 
@@ -105,10 +107,10 @@ test_spillover <- function(e, y) {
 # sample(e) preserves exactly M1 exposed focal units, but samples
 # permutations with replacement across Monte Carlo replications.
 p_val_village <- function(B, selected) {
-  stopifnot(B >= 1, !anyDuplicated(selected$village))
+  stopifnot(B >= 1, !anyDuplicated(selected$l))
   e <- selected$Ev
   y <- selected$y
-  stopifnot(all(e == selected$Vv))
+  stopifnot(all(e == selected$Vl))
 
   t0 <- test_spillover(e, y)
   t_b <- replicate(B, test_spillover(sample(e), y))
@@ -132,3 +134,4 @@ simulate_p_village <- function(population, M1, delta = 0,
     p_val_village(B = B, selected = selected)$p
   })
 }
+
