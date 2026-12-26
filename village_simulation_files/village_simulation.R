@@ -11,14 +11,14 @@ alpha <- 0.05
 R <- 1000
 B <- 1000
 
-#Village-level spillover effect
-#H0^v: Y(0,0,0)=Y(0,0,1)
-
 # Household/village membership is held fixed across Monte Carlo experiments.
 population <- generate_population_village(N, K, M)
 
 # Generate the initial assignment
 initial <- randomization_village(population, M1 = M1)
+
+#Village-level spillover effect
+#H0^v: Y(0,0,0)=Y(0,0,1)
 
 # Select focal units
 U <- select_village_focals(initial)
