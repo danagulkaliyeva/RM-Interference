@@ -72,7 +72,7 @@ randomization_village <- function(df, M1 = NULL) {
 # Potential-outcome DGP consistent with h_i(Z) = (Zi, Wj, Vl):
 # Y_i(Z) = a + tau*Zi + gamma*(Wj-Zi) + delta*(Vl-Wj) + u_i.
 # The null a=(0,0,0) vs b=(0,0,1) corresponds to delta=0.
-# The null b=(0,0,1) vs c=(0,1,1) corresponds to gamma=0.
+# The null b=(0,0,1) vs c=(0,1,1) corresponds to gamma=delta.
 # gamma may be nonzero under this null.
 generate_outcomes_village <- function(df, delta = 0,
                                       a = 0, tau = 1, gamma = 0,
@@ -81,7 +81,7 @@ generate_outcomes_village <- function(df, delta = 0,
   df$treated_neighbor <- df$Wj - df$Zi  # treated household members other than self
 
   if (!"u" %in% names(df)) {
-  df$u <- rnorm(nrow(df), mean = 0, sd = sigma)
+    df$u <- rnorm(nrow(df), mean = 0, sd = sigma)
   }
     
   df$y <- a + tau*df$Zi + gamma*df$treated_neighbor + delta*df$Ev + df$u
@@ -146,13 +146,19 @@ select_joint_focals <- function(df) {
   selected$i
 }
 
-#C, i.e. (U,Z) are held fixed. Below the randomization function generates the assignments such that 
-#units remain focal. For each null, the conditions are different. 
-#That is why below we have three functions.
-#For village effect null, we select the treated villages as usual.
-#But, households of focal units should remain untreated.
-#Therefore, below we remove them from sample(, 1) function.
-randomization_village_conditional <- function(initial, U, M1) {
+# Generate alternative treatment assignments conditional on
+# the selected focal set U.
+# Restrictions differ depending on the null hypothesis.
+#C, i.e. (U,Z) are held fixed. 
+# Generate alternative treatment assignments conditional on
+# the selected focal set U.
+# Restrictions differ depending on the null hypothesis. 
+# That is why below we have three functions.
+
+# For village effect null, we select the treated villages as usual.
+# But, households of focal units should remain untreated.
+# Therefore, below we remove them from sample(, 1) function.
+draw_assignment_village_test <- function(initial, U, M1) {
   
   df <- initial[, 1:4]
   
@@ -175,13 +181,14 @@ randomization_village_conditional <- function(initial, U, M1) {
     
     eligible_hh <- setdiff(unique(df$j[df$l == v]), focal_hh[as.character(v)])
     
-    treated_hh <- sample(eligible_hh, 1)
+    treated_hh <- eligible_hh[sample.int(length(eligible_hh), 1)]
     
     df$Wj[df$j == treated_hh] <- 1L
     
     treated_i <- sample(which(df$j == treated_hh), 1)
     
-    df$Zi[treated_i] <- 1L }
+    df$Zi[df$i == treated_i] <- 1L
+  }
   
   df$Ev <- df$Vl - df$Wj
   df$Ej <- df$Vl + df$Wj
@@ -192,7 +199,7 @@ randomization_village_conditional <- function(initial, U, M1) {
 #We do not choose treated villages. Because all focal units should have that their Vl==1.
 #In a treated village, we choose a household. Then, we choose a person in that household, removing
 #focal units beforehand.
-randomization_house_conditional <- function(initial, U, M1) {
+draw_assignment_household_test <- function(initial, U, M1) {
   
   df <- initial[,1:5]
   
@@ -215,9 +222,10 @@ randomization_house_conditional <- function(initial, U, M1) {
     
     eligible_i <- setdiff(unique(df$i[df$j == treated_hh]), focal_i[as.character(treated_hh)])
     
-    treated_i <- sample(eligible_i, 1)
+    treated_i <- eligible_i[sample.int(length(eligible_i), 1)]
     
-    df$Zi[treated_i] <- 1L }
+    df$Zi[df$i == treated_i] <- 1L
+  }
   
   df$Ev <- df$Vl - df$Wj
   df$Ej <- df$Vl + df$Wj
@@ -227,7 +235,7 @@ randomization_house_conditional <- function(initial, U, M1) {
 
 #We choose the treated village. Then in that village we choose a household to be treated. 
 #No change until there. Afterwards, when we choose individuals, we simply remove focal units.
-randomization_joint_conditional <- function(initial, U, M1) {
+draw_assignment_joint_test <- function(initial, U, M1) {
   
   df <- initial[,1:4]
   
@@ -253,9 +261,10 @@ randomization_joint_conditional <- function(initial, U, M1) {
     
     eligible_i <- setdiff(unique(df$i[df$j == treated_hh]), focal_i[as.character(treated_hh)])
     
-    treated_i <- sample(eligible_i, 1)
+    treated_i <- eligible_i[sample.int(length(eligible_i), 1)]
     
-    df$Zi[treated_i] <- 1L}
+    df$Zi[df$i == treated_i] <- 1L
+  }
   
   df$Ev <- df$Vl - df$Wj
   df$Ej <- df$Vl + df$Wj
@@ -275,7 +284,8 @@ test_spillover2 <- function(e, y) {
 # 0 is for a, 1 is for b, 2 is for c.
 test_spillover3 <- function(e, y) {
   stopifnot(length(e) == length(y), all(e %in% c(0, 1, 2)))
-  if (none(e, \(x) x==0) || none(e, \(x) x==1) || none(e, \(x) x==2)) stop("All exposure groups must be present.")
+  if (!all(0:2 %in% e))
+  stop("All exposure groups must be present.")
   max(abs(mean(y[e == 0]) - mean(y[e == 1])), abs(mean(y[e == 1]) - mean(y[e == 2])), abs(mean(y[e == 0]) - mean(y[e == 2])))
 }
 
@@ -311,18 +321,28 @@ sample_villhouse <- function(selected, M1) {
   e
 }
 
+sample_household_exposures <- function(selected) {
+  e <- integer(nrow(selected))  # 0 = b, 1 = c
+
+  for (v in unique(selected$l)) {
+    idx <- which(selected$l == v)
+    e[idx[sample.int(length(idx), 1)]] <- 1L
+  }
+
+  e
+}
 
 # Monte Carlo conditional randomization test.
 # Permuting focal village exposures is justified by the uniformity result.
 # sample(e) preserves exactly M1 exposed focal units, but samples
 # permutations with replacement across Monte Carlo replications.
-p_val_village <- function(B, selected, joint = FALSE, M1=NULL) {
+p_val_village <- function(B, selected, test, M1 = NULL) {
   
   stopifnot(B >= 1)
 
   y <- selected$y
   
-  if (!joint) {
+  if (test == "village") {
     e <- selected$Ev
     t0 <- test_spillover2(e, y)
     
@@ -330,7 +350,17 @@ p_val_village <- function(B, selected, joint = FALSE, M1=NULL) {
       test_spillover2(sample(e), y)
     })
     
-  } else {
+  } else if (test == "household") {
+    
+    e <- selected$treated_neighbor
+    t0 <- test_spillover2(e, y)
+
+    t_b <- replicate(B, {
+      e_b <- sample_household_exposures(selected)
+      test_spillover2(e_b, y)
+    })
+    
+  } else if (test == "joint") {
 
     e <- selected$Ej
 
@@ -349,42 +379,43 @@ p_val_village <- function(B, selected, joint = FALSE, M1=NULL) {
 # Repeat independent treatment assignments, outcomes and focal selections
 # while keeping household/village membership fixed (as in the theoretical design) and focal units.
 simulate_p_village <- function(initial, U, R = 100, B = 1000, M1 = 10, delta = 0, gamma = 0, tau = 1, a = 0, sigma = 1, test) {
-  
+  test <- match.arg(test, c("village", "household", "joint"))
+
   p_values <- numeric(R)
   
   for (r in seq_len(R)) {
     if(test=="village"){
     # Assignment conditional on the fixed focal set
-    newdraw <- randomization_village_conditional(initial, U, M1)
+    newdraw <- draw_assignment_village_test(initial, U, M1)
     
     # Generate outcomes
     newdraw <- generate_outcomes_village(newdraw, delta = delta, gamma = gamma, tau = tau, a = a, sigma = sigma)
     
     selected_r <- newdraw[match(U, newdraw$i), ]
     
-    p_values[r] <- p_val_village(B = B, selected = selected_r, joint = FALSE)$p
+    p_values[r] <- p_val_village(B = B, selected = selected_r, test = "village")$p
     }
     
-    if(test=="house"){
+    if(test=="household"){
       # Assignment conditional on the fixed focal set
-      newdraw <- randomization_house_conditional(initial, U, M1)
+      newdraw <- draw_assignment_household_test(initial, U, M1)
       
       # Generate outcomes
       newdraw <- generate_outcomes_village(newdraw, delta = delta, gamma = gamma, tau = tau, a = a, sigma = sigma)
       
       selected_r <- newdraw[match(U, newdraw$i), ]
       
-      p_values[r] <- p_val_village(B = B, selected = selected_r, joint = FALSE)$p
+      p_values[r] <- p_val_village(B = B, selected = selected_r, test = "household")$p
     }
     if (test == "joint") {
       
-      newdraw <- randomization_joint_conditional(initial, U, M1)
+      newdraw <- draw_assignment_joint_test(initial, U, M1)
       
       newdraw <- generate_outcomes_village(newdraw,delta = delta,gamma = gamma,tau = tau,a = a, sigma = sigma)
       
       selected_r <- newdraw[match(U, newdraw$i), ]
       
-      p_values[r] <- p_val_village(B = B,selected = selected_r,joint = TRUE,M1 = M1)$p
+      p_values[r] <- p_val_village(B = B,selected = selected_r, test = "joint",M1 = M1)$p
     }}
   
   p_values
