@@ -2,16 +2,16 @@
 # Requires dplyr (included in tidyverse).
 
 # Generate a population once, BEFORE treatment is randomized.
-# Each household has at least 2 individuals; each village has K/M households.
+# Each household has at least 2 individuals; each village has at least 2 households.
 generate_population_village <- function(N, K, M) {
   stopifnot(N >= 2*K, K >= 2*M, M >= 2)
 
+  # Unit-to-household membership
   j <- c(rep(seq_len(K), each = 2),
          sample(seq_len(K), size = N - 2*K, replace = TRUE))
   j <- sample(j)
 
-  # Household-to-village membership is fixed before treatment assignment.
-
+  # Household-to-village membership
   m <- tabulate(c(
   rep(seq_len(M), each = 2),
   sample(seq_len(M), K - 2*M, replace = TRUE)
@@ -19,48 +19,53 @@ generate_population_village <- function(N, K, M) {
 
   village_of_household <- sample(rep(seq_len(M), times = m))
 
+  # Dataset
   df <- tibble::tibble(
     i = seq_len(N),
     j = j,
     l = village_of_household[j]
   )
-
-  df %>%
-    dplyr::group_by(j) %>%
-    dplyr::mutate(nj = dplyr::n()) %>%
-    dplyr::ungroup()
 }
 
 # Three-stage randomization:
 #   (1) exactly M1 treated villages;
 #   (2) exactly one treated household in each treated village;
 #   (3) exactly one treated individual in each treated household.
-randomization_village <- function(df, M1=10) {
+randomization_village <- function(df, M1 = NULL) {
 
+  # Stage (1): Select M1 treated villages
   villages <- sort(unique(df$l))
   M <- length(villages)
-  stopifnot(M1 >= 1, M1 < M)
+
+  ## If M1 is not given, then treat (at most) half of M
+  if (is.null(M1)) M1 <- M %/% 2
+
+  stopifnot(M1 >= 1, M1 < M, M1 == as.integer(M1))
 
   treated_villages <- sample(villages, size = M1, replace = FALSE)
   df$Vl <- as.integer(df$l %in% treated_villages)
-  df$Vl <- as.integer(df$l %in% treated_villages)
 
+  # Stage (2): Select one treated household per treated village
   treated_households <- vapply(treated_villages, function(v) {
     sample(unique(df$j[df$l == v]), size = 1)
-    sample(unique(df$j[df$l == v]), size = 1)
   }, integer(1))
+
   df$Wj <- as.integer(df$j %in% treated_households)
 
-  df$Zi <- 0L
-  for (h in treated_households) {
-    treated_i <- sample(which(df$j == h), size = 1)
-    df$Zi[treated_i] <- 1L
-  }
+  # Stage (3): Select one treated unit per treated household
+  treated_individuals <- vapply(treated_households, function(h) {
+    sample(unique(df$i[df$j == h]), size = 1)
+  }, integer(1))
 
-  # 1 if another household in the individual's village is treated.
+  df$Zi <- as.integer(df$i %in% treated_individuals)
+
+  # Exposure indicators
+  # 
   # Under this design, Vl and Wj are binary, with Wj <= Vl.
   df$Ev <- df$Vl - df$Wj
   df$Ej <- df$Vl + df$Wj
+
+  # The dataset with the randomization results
   df
 }
 
@@ -72,14 +77,14 @@ randomization_village <- function(df, M1=10) {
 generate_outcomes_village <- function(df, delta = 0,
                                       a = 0, tau = 1, gamma = 0,
                                       sigma = 1) {
+  
+  df$treated_neighbor <- df$Wj - df$Zi  # treated household members other than self
+
   if (!"u" %in% names(df)) {
   df$u <- rnorm(nrow(df), mean = 0, sd = sigma)
   }
-  
-  # df$u <- rnorm(nrow(df), mean = 0, sd = sigma)
-  
-  df$S <- df$Wj - df$Zi  # treated household members other than self
-  df$y <- a + tau*df$Zi + gamma*df$S + delta*df$Ev + df$u
+    
+  df$y <- a + tau*df$Zi + gamma*df$treated_neighbor + delta*df$Ev + df$u
   df
 }
 
@@ -197,19 +202,6 @@ randomization_joint_conditional <- function(initial, U, M1) {
   df$Ev <- df$Vl - df$Wj
   df$Ej <- df$Vl + df$Wj
   
-  df
-}
-
-# Potential-outcome DGP consistent with h_i(Z) = (Zi, Wj, Vl):
-# Y_i(Z) = a + tau*Zi + gamma*(Wj-Zi) + delta*(Vl-Wj) + u_i.
-# The null a=(0,0,0) vs b=(0,0,1) corresponds to delta=0.
-# The null b=(0,0,1) vs c=(0,1,1) corresponds to gamma=0.
-generate_outcomes_village <- function(df, delta = 0,
-                                      a = 0, tau = 1, gamma = 0,
-                                      sigma = 1) {
-  df$u <- rnorm(nrow(df), mean = 0, sd = sigma)
-  df$S <- df$Wj - df$Zi  # treated household members other than self
-  df$y <- a + tau*df$Zi + gamma*df$S + delta*df$Ev + df$u
   df
 }
 
