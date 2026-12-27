@@ -88,6 +88,64 @@ generate_outcomes_village <- function(df, delta = 0,
   df
 }
 
+# Focal unit selection
+
+# For village-level spillover testing
+# Conditioning mechanism: within EACH village first choose one UNTREATED
+# household uniformly, then choose one individual uniformly in that household.
+select_village_focals <- function(df) {
+  eligible <- df %>% dplyr::filter(Wj == 0)
+
+  focal_households <- eligible %>%
+    dplyr::distinct(l, j) %>%
+    dplyr::group_by(l) %>%
+    dplyr::slice_sample(n = 1) %>%
+    dplyr::ungroup()
+
+  selected <- eligible %>%
+    dplyr::semi_join(focal_households, by = c("l", "j")) %>%
+    dplyr::group_by(l) %>%
+    dplyr::slice_sample(n = 1) %>%
+    dplyr::ungroup() %>%
+    dplyr::arrange(l)
+
+  stopifnot(nrow(selected) == dplyr::n_distinct(df$l),
+            all(selected$Zi == 0), all(selected$Wj == 0),
+            all(selected$Ev == selected$Vl))
+  selected$i
+}
+
+# For household-level spiilover testing
+# Conditioning mechanism: Restrict to treated villages (Vl == 1).
+# Then choose one untreated individual uniformly in each household.
+select_household_focals <- function(df) {
+  eligible <- df %>% dplyr::filter(Vl == 1, Zi == 0)
+  
+  selected <- eligible %>%
+    dplyr::group_by(j) %>%
+    dplyr::slice_sample(n = 1) %>%
+    dplyr::ungroup() %>%
+    dplyr::arrange(j)
+  
+  stopifnot(all(selected$Zi == 0), all(selected$Vl == 1))
+  selected$i
+}
+
+# For joint spillover testing
+# Conditioning mechanism: within each household choose an untreated unit.
+select_joint_focals <- function(df) {
+  eligible <- df %>% dplyr::filter(Zi == 0)
+  
+  selected <- eligible %>%
+    dplyr::group_by(j) %>%
+    dplyr::slice_sample(n = 1) %>%
+    dplyr::ungroup() %>%
+    dplyr::arrange(j)
+  
+  stopifnot(all(selected$Zi == 0))
+  selected$i
+}
+
 #C, i.e. (U,Z) are held fixed. Below the randomization function generates the assignments such that 
 #units remain focal. For each null, the conditions are different. 
 #That is why below we have three functions.
@@ -203,61 +261,6 @@ randomization_joint_conditional <- function(initial, U, M1) {
   df$Ej <- df$Vl + df$Wj
   
   df
-}
-
-# Conditioning mechanism: within EACH village first choose one UNTREATED
-# household uniformly, then choose one individual uniformly in that household.
-select_village_focals <- function(df) {
-  eligible <- df %>% dplyr::filter(Wj == 0)
-
-  focal_households <- eligible %>%
-    dplyr::distinct(l, j) %>%
-    dplyr::group_by(l) %>%
-    dplyr::distinct(l, j) %>%
-    dplyr::group_by(l) %>%
-    dplyr::slice_sample(n = 1) %>%
-    dplyr::ungroup()
-
-  selected <- eligible %>%
-    dplyr::semi_join(focal_households, by = c("l", "j")) %>%
-    dplyr::group_by(l) %>%
-    dplyr::slice_sample(n = 1) %>%
-    dplyr::ungroup() %>%
-    dplyr::arrange(l)
-
-  stopifnot(nrow(selected) == dplyr::n_distinct(df$l),
-            all(selected$Zi == 0), all(selected$Wj == 0),
-            all(selected$Ev == selected$Vl))
-  selected$i
-}
-
-# Conditioning mechanism: within each treated village choose a household.
-# Then choose one untreated individual uniformly in that household.
-select_household_focals <- function(df) {
-  eligible <- df %>% dplyr::filter(Vl == 1, Zi==0)
-  
-  selected <- eligible %>%
-    dplyr::group_by(j) %>%
-    dplyr::slice_sample(n = 1) %>%
-    dplyr::ungroup() %>%
-    dplyr::arrange(j)
-  
-  stopifnot(all(selected$Zi == 0), all(selected$Vl == 1))
-  selected$i
-}
-
-# Conditioning mechanism: within each household choose an untreated unit.
-select_joint_focals <- function(df) {
-  eligible <- df %>% dplyr::filter(Zi==0)
-  
-  selected <- eligible %>%
-    dplyr::group_by(j) %>%
-    dplyr::slice_sample(n = 1) %>%
-    dplyr::ungroup() %>%
-    dplyr::arrange(j)
-  
-  stopifnot(all(selected$Zi == 0))
-  selected$i
 }
 
 # Absolute difference in means for the focal exposure contrast a vs b.
