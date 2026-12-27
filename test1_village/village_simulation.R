@@ -58,12 +58,6 @@ write_csv(results, "village_rejection_rates.csv")
 ggsave("village_rejection_curve.png", plot = power_plot,
        width = 7, height = 4.5, dpi = 300)
 
-<<<<<<< HEAD:test1_village/village_simulation.R
-
-
-
-# 
-
 set.seed(100)
 
 population_fixed <- population
@@ -82,7 +76,7 @@ p_H1_fixed <- simulate_p_village(
 )
 
 mean(p_H1_fixed <= 0.05)
-=======
+
 #Household-level spillover effect
 #H0^h: Y(0,0,1)=Y(0,1,1)
 U <- select_household_focals(initial)
@@ -106,4 +100,3 @@ cat("Estimated size:", mean(p_H0 <= alpha), "\n")
 # Power: H0^j is false because delta is nonzero.
 p_H1 <- simulate_p_village(population, U, R = R, B = B, M1 = M1, test="joint", delta=0.5)
 cat("Estimated power (delta=-0.5):", mean(p_H1 <= alpha), "\n")
->>>>>>> origin/Aruzhan:village_simulation_files/village_simulation.R
