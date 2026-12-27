@@ -160,7 +160,7 @@ select_joint_focals <- function(df) {
 # Therefore, below we remove them from sample(, 1) function.
 draw_assignment_village_test <- function(initial, U, M1) {
   
-  df <- initial[, 1:4]
+  df <- initial
   
   villages <- sort(unique(df$l))
   focal <- df[match(U, df$i), ]
@@ -201,7 +201,7 @@ draw_assignment_village_test <- function(initial, U, M1) {
 #focal units beforehand.
 draw_assignment_household_test <- function(initial, U, M1) {
   
-  df <- initial[,1:5]
+  df <- initial
   
   treated_villages <-sort(unique(df$l[df$Vl==1]))
   
@@ -237,7 +237,7 @@ draw_assignment_household_test <- function(initial, U, M1) {
 #No change until there. Afterwards, when we choose individuals, we simply remove focal units.
 draw_assignment_joint_test <- function(initial, U, M1) {
   
-  df <- initial[,1:4]
+  df <- initial
   
   villages <- sort(unique(df$l))
   

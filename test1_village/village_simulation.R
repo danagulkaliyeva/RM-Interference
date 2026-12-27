@@ -1,5 +1,5 @@
 library(tidyverse)
-#source("village_functions.R")
+source("village_functions.R")
 set.seed(100)
 
 ### Simulation design
@@ -13,6 +13,9 @@ B <- 1000
 
 # Household/village membership is held fixed across Monte Carlo experiments.
 population <- generate_population_village(N, K, M)
+
+# Fix error terms
+population$u <- rnorm(N, mean = 0, sd = 1)
 
 # Generate the initial assignment
 initial <- randomization_village(population, M1 = M1)
@@ -65,11 +68,11 @@ set.seed(100)
 U <- select_household_focals(initial)
 
 # Size: H0^h: delta = 0, gamma =0
-p_H0 <- simulate_p_village(initial, U, R = R, B = B, M1 = M1, test="house")
+p_H0 <- simulate_p_village(initial, U, R = R, B = B, M1 = M1, test="household")
 cat("Estimated size:", mean(p_H0 <= alpha), "\n")
 
 # Power: H0^h is false because gamma is nonzero.
-p_H1 <- simulate_p_village(population, U, R = R, B = B, M1 = M1, test="house", gamma=0.5)
+p_H1 <- simulate_p_village(population, U, R = R, B = B, M1 = M1, test="household", gamma=0.5)
 cat("Estimated power (delta=-0.5):", mean(p_H1 <= alpha), "\n")
 
 #Joint hypothesis
