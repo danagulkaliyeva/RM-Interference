@@ -4,19 +4,24 @@
 # Generate a population once, BEFORE treatment is randomized.
 # Each household has at least 2 individuals; each village has K/M households.
 generate_population_village <- function(N, K, M) {
-  stopifnot(N >= 2*K, K %% M == 0, K/M >= 2, M >= 2)
+  stopifnot(N >= 2*K, K >= 2*M, M >= 2)
 
   j <- c(rep(seq_len(K), each = 2),
          sample(seq_len(K), size = N - 2*K, replace = TRUE))
   j <- sample(j)
 
   # Household-to-village membership is fixed before treatment assignment.
-  village_of_household <- sample(rep(seq_len(M), each = K/M))
+
+  m <- tabulate(c(
+  rep(seq_len(M), each = 2),
+  sample(seq_len(M), K - 2*M, replace = TRUE)
+  ), nbins = M)
+
+  village_of_household <- sample(rep(seq_len(M), times = m))
 
   df <- tibble::tibble(
     i = seq_len(N),
     j = j,
-    l = village_of_household[j]
     l = village_of_household[j]
   )
 
@@ -31,8 +36,7 @@ generate_population_village <- function(N, K, M) {
 #   (2) exactly one treated household in each treated village;
 #   (3) exactly one treated individual in each treated household.
 randomization_village <- function(df, M1=10) {
-  villages <- sort(unique(df$l))
-randomization_village <- function(df, M1) {
+
   villages <- sort(unique(df$l))
   M <- length(villages)
   stopifnot(M1 >= 1, M1 < M)
@@ -228,9 +232,7 @@ select_village_focals <- function(df) {
     dplyr::slice_sample(n = 1) %>%
     dplyr::ungroup() %>%
     dplyr::arrange(l)
-    dplyr::arrange(l)
 
-  stopifnot(nrow(selected) == dplyr::n_distinct(df$l),
   stopifnot(nrow(selected) == dplyr::n_distinct(df$l),
             all(selected$Zi == 0), all(selected$Wj == 0),
             all(selected$Ev == selected$Vl))
@@ -321,24 +323,22 @@ sample_villhouse <- function(selected, M1) {
 # permutations with replacement across Monte Carlo replications.
 p_val_village <- function(B, selected, joint = FALSE, M1=NULL) {
   
-p_val_village <- function(B, selected) {
-  stopifnot(B >= 1, !anyDuplicated(selected$l))
-  e <- selected$Ev
+  stopifnot(B >= 1)
+
   y <- selected$y
-  stopifnot(all(e == selected$Vl))
-
-  t0 <- test_spillover(e, y)
-  t_b <- replicate(B, test_spillover(sample(e), y))
-
   
-  if (!joint) {e <- selected$Ev
+  if (!joint) {
+    e <- selected$Ev
     t0 <- test_spillover2(e, y)
     
     t_b <- replicate(B, {
       test_spillover2(sample(e), y)
     })
     
-  } else {e <- selected$Ej
+  } else {
+
+    e <- selected$Ej
+
     t0 <- test_spillover3(e, y)
     
     t_b <- replicate(B, {e_b <- sample_villhouse(selected, M1)

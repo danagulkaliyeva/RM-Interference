@@ -60,23 +60,6 @@ ggsave("village_rejection_curve.png", plot = power_plot,
 
 set.seed(100)
 
-population_fixed <- population
-population_fixed$u <- rnorm(nrow(population_fixed))
-
-# Empirical size
-p_H0_fixed <- simulate_p_village(
-  population_fixed, M1 = 20, delta = 0, R = 1000
-)
-
-mean(p_H0_fixed <= 0.05)
-
-# Empirical power
-p_H1_fixed <- simulate_p_village(
-  population_fixed, M1 = 20, delta = -0.5, R = 1000
-)
-
-mean(p_H1_fixed <= 0.05)
-
 #Household-level spillover effect
 #H0^h: Y(0,0,1)=Y(0,1,1)
 U <- select_household_focals(initial)
