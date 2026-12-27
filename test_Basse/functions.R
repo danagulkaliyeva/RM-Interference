@@ -37,7 +37,11 @@ randomization1 <- function(N, K, Kj) {
 
 #Generating outcomes 
 generate_outcomes <- function(df, interference = FALSE, a = 0, tau = 1, gamma = -0.5) {
+
+  if (!"u" %in% names(df)) {
   df$u <- rnorm(nrow(df))
+  }
+  
   spillover <- ave(df$Zi, df$j, FUN = sum) - df$Zi
 
   if (interference) {
