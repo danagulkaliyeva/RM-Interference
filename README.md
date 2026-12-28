@@ -1,23 +1,11 @@
-Simulation code for a research project on conditional randomization tests under interference.
-
-Questions:
-
-Tasks:
-1. Make sure base code is working and up to date
-2. Make the p-val simulation efficient, especially for joint test
-3. Update the second graph for the analysis and time allowing make both graphs bigger and prettier for the paper
-4. Update base/READ.md
-5. Add from Durdona's commits if needed
-7. check test1.R 
-
 # Randomization Tests under Interference
+
+Simulation code for our research project on conditional randomization tests under interference.
 
 The repository has two active designs:
 
 - **`base/`** — a two-stage, household-level design following the setting in Basse, Feller, and Toulis (2019).
-- **`extension/`** — the group's three-stage village–household–individual design and tests for village, household, and joint spillovers.
-
-These scripts implement the procedures in the respective designs.
+- **`extension/`** — our three-stage village–household–individual design and tests for village, household, and joint spillovers.
 
 ## Repository map
 
@@ -46,16 +34,15 @@ Install R and the `tidyverse` package, then use an R session whose working direc
 For the base design:
 
 ```r
-setwd("path/to/repository/base")
 library(tidyverse)
-source("functions.R")
-source("example.R")      # small demonstration
-# source("simulation.R")  # larger simulation, optional
+source("base/functions.R")
+source("base/example.R")      # small demonstration
+# source("simulation.R")      # larger simulation, optional
 ```
 
 For the extension,
 
 ```r
-setwd("path/to/repository/extension")
-source("village_simulation.R")  # sources village_functions.R itself
+source("extension/extension_examples.R")    # sources village_functions.R itself
+source("extension/extension_simulation.R")  # sources village_functions.R itself
 ```
