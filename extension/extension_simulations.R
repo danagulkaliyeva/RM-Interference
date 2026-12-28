@@ -1,6 +1,6 @@
 library(tidyverse)
 
-source("extension/village_functions.R")
+source("extension/extension_functions.R")
 set.seed(100)
 
 ### Simulation parameters
@@ -70,8 +70,8 @@ ggsave("village_level_rejection_curve.png", plot = power_plot_village,
 
 set.seed(100)
 
-#Household-level spillover effect
-#H0^h: Y(0,0,1)=Y(0,1,1) which is equivalent to gamma = 0 in our model
+# Household-level spillover effect
+# H0^h: Y(0,0,1)=Y(0,1,1) which is equivalent to gamma = 0 in our model
 U_household <- select_household_focals(initial)
 
 # Size: H0^h: gamma = 0
@@ -140,8 +140,8 @@ ggsave("separate_spillovers_rejection_curve.png", plot = power_plot_two_separate
        width = 7, height = 4.5, dpi = 300)
 
 
-#Joint hypothesis
-#H0^j: Y(0,0,0)=Y(0,0,1)=Y(0,1,1) which is same as delta = gamma = 0
+# Joint hypothesis
+# H0^j: Y(0,0,0)=Y(0,0,1)=Y(0,1,1) which is same as delta = gamma = 0
 U_joint <- select_joint_focals(initial)
 
 # P-val calculation is not efficient, especially for joint testing
@@ -151,7 +151,7 @@ B_joint <- 150
 
 effects_joint <- c(-2, -0.5, 0, 0.5, 2)
 
-#Size: H0^j: delta = 0, gamma =0
+# Size: H0^j: delta = 0, gamma =0
 p_H0 <- simulate_p_village(initial = initial, U = U_joint, R = R_joint, B = B_joint, M1 = M1, test="joint", delta = 0, gamma = 0)
 cat("Estimated size:", mean(p_H0 <= alpha), "\n")
 

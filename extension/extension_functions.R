@@ -64,13 +64,11 @@ randomization_village <- function(df, M1 = NULL) {
 }
 
 # Potential-outcome DGP consistent with h_i(Z) = (Zi, Wj, Vl):
-# Y_i(Z) = a + tau*Zi + gamma*(Wj-Zi) + delta*(Vl-Wj) + u_i.
-# The null a=(0,0,0) vs b=(0,0,1) corresponds to delta=0.
-# The null b=(0,0,1) vs c=(0,1,1) corresponds to gamma=delta.
+# Y_i(Z) = a + tau*Zi + gamma*Wj + delta*Vl + u_i.
+# The null a=(0,0,0) vs b=(0,0,1) corresponds to delta = 0.
+# The null b=(0,0,1) vs c=(0,1,1) corresponds to gamma = 0.
 # gamma may be nonzero under this null.
-generate_outcomes_village <- function(df, delta = 0,
-                                      a = 0, tau = 1, gamma = 0,
-                                      sigma = 1) {
+generate_outcomes_village <- function(df, delta = 0, a = 0, tau = 1, gamma = 0, sigma = 1) {
   
   if (!"u" %in% names(df)) {
     df$u <- rnorm(nrow(df), mean = 0, sd = sigma)
@@ -349,7 +347,8 @@ p_val_village <- function(B, selected, test, M1 = NULL) {
 
     t0 <- test_spillover3(e, y)
     
-    t_b <- replicate(B, {e_b <- sample_villhouse(selected, M1)
+    t_b <- replicate(B, {
+      e_b <- sample_villhouse(selected, M1)
       test_spillover3(e_b, y)
     })
   }
