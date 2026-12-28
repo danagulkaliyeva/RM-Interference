@@ -3,12 +3,13 @@ Simulation code for a research project on conditional randomization tests under 
 Questions:
 
 Tasks:
-1. Make sure all code is working
+1. Make sure all code is working (extension seems fine now)
 2. Make the p-val simulation efficient, especially for joint test
-3. Produce the necessary graphs for the analysis
-4. Add/update clear READ.me files, especially the main READ.me
+3. Update the second graph for the analysis and time allowing make both graphs bigger and prettier for the paper
+4. Update base/READ.md
 5. Add from Durdona's commits if needed
 6. Make all the code files readable to a human
+7. check test1.R 
 
 # Randomization Tests under Interference
 
