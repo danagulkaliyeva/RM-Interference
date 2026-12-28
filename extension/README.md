@@ -21,8 +21,6 @@ For individual `i`, the exposure is `(Zi, Wj, Vl)`, where `j` is the household a
 | `c` | `(0,1,1)` | Untreated individual in treated household |
 | `d` | `(1,1,1)` | Directly treated individual |
 
-The code uses `Ev = Vl - Wj` for the village test and `Ej = Vl + Wj` to encode `a=0`, `b=1`, `c=2` **on untreated focal units only**. `Ej=2` also holds for directly treated units, which are excluded from focal sets.
-
 ## Tests
 
 | Test | Null hypothesis | Focal selection | Conditional exposure randomization |
@@ -31,14 +29,10 @@ The code uses `Ev = Vl - Wj` for the village test and `Ej = Vl + Wj` to encode `
 | Household | `Y_i(b) = Y_i(c)` | One untreated individual in each household of every **observed treated village** | Hold treated villages fixed; select exactly one treated household **within each** |
 | Joint | `Y_i(a) = Y_i(b) = Y_i(c)` | One untreated individual per household, across all villages | Select treated villages and one treated household within each according to the original hierarchical assignment probabilities |
 
-The joint test **does not** condition on fixed numbers of `a`, `b`, and `c` exposures. Those group counts may change with the selected treated villages. In general, feasible joint exposure configurations are **not equally likely** if villages have different household counts.
-
 ## Current outcome-generating process
 
-**This section documents the uploaded `village_functions.R` as written**, not the alternative parameterization discussed during development:
-
 ```text
-Y_i = a + tau * Zi + gamma * (Wj - Zi) + delta * (Vl - Wj) + u_i,
+Y_i = a + tau * Zi + gamma * Wj + delta * Vl + u_i,
 u_i ~ N(0, sigma^2) at population generation.
 ```
 
@@ -47,7 +41,7 @@ For untreated focal units:
 ```text
 Y_i(a) = a + u_i
 Y_i(b) = a + delta + u_i
-Y_i(c) = a + gamma + u_i
+Y_i(c) = a + gamma + delta + u_i
 ```
 
 Thus the restrictions are:
@@ -55,7 +49,7 @@ Thus the restrictions are:
 | Test | Parameter restriction under current DGP |
 | --- | --- |
 | Village | `delta = 0` |
-| Household | `gamma = delta` |
+| Household | `gamma = 0` |
 | Joint | `delta = gamma = 0` |
 
 
@@ -63,11 +57,10 @@ Thus the restrictions are:
 
 | File | Purpose |
 | --- | --- |
-| `village_functions.R` | Population, original three-stage assignment, outcome model, focal selection, alternative assignments, exposure samplers, statistics, p-values, outer simulations |
-| `village_simulation.R` | Simulation parameters, fixed `u_i`, initial assignment, size/power calls and village power curve |
-| `Working_examples.R` | Hand-constructed examples for all three tests |
-| `village_rejection_rates.csv` | Previously saved village rejection rates |
-| `village_rejection_curve.png` | Previously saved village power curve |
+| `extension_functions.R` | Population, original three-stage assignment, outcome model, focal selection, alternative assignments, exposure samplers, statistics, p-values, outer simulations |
+| `extension_simulation.R` | Simulation parameters, fixed `u_i`, initial assignment, size/power calls and village power curve |
+| `extension_examples.R` | Hand-constructed examples for all three tests |
+| `results`  | Saved rejection rates |
 
 ## Quick smoke test (one p-value per test)
 
@@ -75,7 +68,7 @@ From an R session with its working directory set to `extension/`:
 
 ```r
 library(tidyverse)
-source("village_functions.R")
+source("extension_functions.R")
 set.seed(100)
 
 population <- generate_population_village(N = 100, K = 40, M = 10)
@@ -101,14 +94,9 @@ This checks the three p-value calculation paths.
 The larger simulation runner is:
 
 ```r
-source("village_simulation.R")
+source("extension_simulation.R")
 ```
 
 ## Generated outputs
 
-The active `village_simulation.R` writes the village curve to the R working directory:
-
-```text
-village_rejection_rates.csv
-village_rejection_curve.png
-```
+Graphs and csv files are in the results folder.
