@@ -13,10 +13,10 @@ This folder implements the **two-stage household randomization setting** used as
 For the simulation in `functions.R`,
 
 ```text
-Y_i = a + tau * Zi + gamma * (Wj - Zi) + u_i,
+Y_i = a + tau * Zi + gamma * Wj + u_i,
 ```
 
-when `interference=TRUE`; otherwise the `gamma = 0`. For the untreated focal units, the household-spillover null is `gamma = 0`.
+when `interference=TRUE`; otherwise the `gamma = 0`.
 
 ## Files
 
@@ -28,16 +28,7 @@ when `interference=TRUE`; otherwise the `gamma = 0`. For the untreated focal uni
 | `power_size_graph.png` | Saved output figure |
 | `Test1.R` | Generic Bernoulli-assignment experiment |
 
-## How to run
-
-Start R in the `base/` directory, then run:
-
-```r
-library(tidyverse)
-source("functions.R")
-source("example.R")
-source("simulation.R")  # computationally more expensive
-```
+## Details
 
 `R` denotes the number of simulated experiments; `B` denotes the number of assignments sampled to calculate **each** conditional randomization p-value. The p-value uses the usual Monte Carlo correction:
 
@@ -45,9 +36,8 @@ source("simulation.R")  # computationally more expensive
 p = (1 + number of simulated statistics >= observed statistic) / (B + 1).
 ```
 
-The main `simulation.R` regenerates population membership, assignments, and errors each repetition; it does not hold a finite population fixed across repetitions.
+The main `simulation.R` fixes population membership, initial assignments, focal set, and errors each repetition; it regenerates alternative assignments to calculate p-values.
 
 ## Notes
 
 - Install `tidyverse` if needed (`install.packages("tidyverse")`).
-- `Test1.R` explores a different unrestricted Bernoulli assignment mechanism. It can also generate treatment allocations with no members in one exposure group, for which its mean-difference statistic is undefined.

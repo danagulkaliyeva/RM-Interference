@@ -7,23 +7,23 @@ N <- 1000
 K <- 200
 Kj <- 100
 
+# Dataset
 data <- randomization1(N, K, Kj)
+data$u <- rnorm(nrow(data))
 head(data)
 
-#Calculating p_values without interference
-data1 <- data %>% 
-  generate_outcomes() %>%
-  select_focalunits()
+# Focal units
+U <- select_focalunits(data)$i
 
-test_spillover(data1$Wj, data1$y)
+# No interference
+data1 <- generate_outcomes(data, interference = FALSE)
+data1 <- data1[data1$i %in% U, ]
+
 p_val(100, data1)$p
 
-#Calculating p_values with interference
-data2 <- data %>% 
-  generate_outcomes(interference = TRUE) %>%
-  select_focalunits()
-head(data2) 
+# With interference
+data2 <- generate_outcomes(data, interference = TRUE)
+data2 <- data2[data2$i %in% U, ]
 
-test_spillover(data2$Wj, data2$y)
 p_val(100, data2)$p
 
