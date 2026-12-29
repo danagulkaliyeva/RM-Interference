@@ -59,32 +59,22 @@ randomization_village <- function(df, M1 = NULL) {
 
   df$Zi <- as.integer(df$i %in% treated_individuals)
 
-  # Exposure indicators
-  # 
-  # Under this design, Vl and Wj are binary, with Wj <= Vl.
-  df$Ev <- df$Vl - df$Wj
-  df$Ej <- df$Vl + df$Wj
-
   # The dataset with the randomization results
   df
 }
 
 # Potential-outcome DGP consistent with h_i(Z) = (Zi, Wj, Vl):
-# Y_i(Z) = a + tau*Zi + gamma*(Wj-Zi) + delta*(Vl-Wj) + u_i.
-# The null a=(0,0,0) vs b=(0,0,1) corresponds to delta=0.
-# The null b=(0,0,1) vs c=(0,1,1) corresponds to gamma=delta.
+# Y_i(Z) = a + tau*Zi + gamma*Wj + delta*Vl + u_i.
+# The null a=(0,0,0) vs b=(0,0,1) corresponds to delta = 0.
+# The null b=(0,0,1) vs c=(0,1,1) corresponds to gamma = 0.
 # gamma may be nonzero under this null.
-generate_outcomes_village <- function(df, delta = 0,
-                                      a = 0, tau = 1, gamma = 0,
-                                      sigma = 1) {
+generate_outcomes_village <- function(df, delta = 0, a = 0, tau = 1, gamma = 0, sigma = 1) {
   
-  df$treated_neighbor <- df$Wj - df$Zi  # treated household members other than self
-
   if (!"u" %in% names(df)) {
     df$u <- rnorm(nrow(df), mean = 0, sd = sigma)
   }
     
-  df$y <- a + tau*df$Zi + gamma*df$treated_neighbor + delta*df$Ev + df$u
+  df$y <- a + tau*df$Zi + gamma*df$Wj + delta*df$Vl + df$u
   df
 }
 
@@ -110,8 +100,7 @@ select_village_focals <- function(df) {
     dplyr::arrange(l)
 
   stopifnot(nrow(selected) == dplyr::n_distinct(df$l),
-            all(selected$Zi == 0), all(selected$Wj == 0),
-            all(selected$Ev == selected$Vl))
+            all(selected$Zi == 0), all(selected$Wj == 0))
   selected$i
 }
 
@@ -190,9 +179,6 @@ draw_assignment_village_test <- function(initial, U, M1) {
     df$Zi[df$i == treated_i] <- 1L
   }
   
-  df$Ev <- df$Vl - df$Wj
-  df$Ej <- df$Vl + df$Wj
-  
   df
 }
 
@@ -226,9 +212,6 @@ draw_assignment_household_test <- function(initial, U, M1) {
     
     df$Zi[df$i == treated_i] <- 1L
   }
-  
-  df$Ev <- df$Vl - df$Wj
-  df$Ej <- df$Vl + df$Wj
   
   df
 }
@@ -265,9 +248,6 @@ draw_assignment_joint_test <- function(initial, U, M1) {
     
     df$Zi[df$i == treated_i] <- 1L
   }
-  
-  df$Ev <- df$Vl - df$Wj
-  df$Ej <- df$Vl + df$Wj
   
   df
 }
@@ -337,13 +317,14 @@ sample_household_exposures <- function(selected) {
 # sample(e) preserves exactly M1 exposed focal units, but samples
 # permutations with replacement across Monte Carlo replications.
 p_val_village <- function(B, selected, test, M1 = NULL) {
-  
+  test <- match.arg(test, c("village", "household", "joint"))
+
   stopifnot(B >= 1)
 
   y <- selected$y
   
   if (test == "village") {
-    e <- selected$Ev
+    e <- selected$Vl
     t0 <- test_spillover2(e, y)
     
     t_b <- replicate(B, {
@@ -352,7 +333,7 @@ p_val_village <- function(B, selected, test, M1 = NULL) {
     
   } else if (test == "household") {
     
-    e <- selected$treated_neighbor
+    e <- selected$Wj
     t0 <- test_spillover2(e, y)
 
     t_b <- replicate(B, {
@@ -362,11 +343,12 @@ p_val_village <- function(B, selected, test, M1 = NULL) {
     
   } else if (test == "joint") {
 
-    e <- selected$Ej
+    e <- selected$Wj + selected$Vl
 
     t0 <- test_spillover3(e, y)
     
-    t_b <- replicate(B, {e_b <- sample_villhouse(selected, M1)
+    t_b <- replicate(B, {
+      e_b <- sample_villhouse(selected, M1)
       test_spillover3(e_b, y)
     })
   }
@@ -378,7 +360,7 @@ p_val_village <- function(B, selected, test, M1 = NULL) {
 
 # Repeat independent treatment assignments, outcomes and focal selections
 # while keeping household/village membership fixed (as in the theoretical design) and focal units.
-simulate_p_village <- function(initial, U, R = 100, B = 1000, M1 = 10, delta = 0, gamma = 0, tau = 1, a = 0, sigma = 1, test) {
+simulate_p_village <- function(initial, U, R = 100, B = 1000, N= 1000, K = 400, M = 20, M1 = 10, delta = 0, gamma = 0, tau = 1, a = 0, sigma = 1, test) {
   test <- match.arg(test, c("village", "household", "joint"))
 
   p_values <- numeric(R)

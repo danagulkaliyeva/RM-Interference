@@ -33,7 +33,7 @@ randomization1 <- function(N, K, Kj) {
 }
 
 #Generating outcomes 
-generate_outcomes <- function(df, interference = FALSE, a = 0, tau = 1, gamma = -0.5) {
+generate_outcomes <- function(df, interference = FALSE, a = 0, tau = 1, gamma = 0.5) {
 
   if (!"u" %in% names(df)) {
   df$u <- rnorm(nrow(df))
@@ -50,7 +50,6 @@ generate_outcomes <- function(df, interference = FALSE, a = 0, tau = 1, gamma = 
   df
 }
 
-
 #Choosing focal units
 select_focalunits <- function(df, col = j) {
   df %>%
@@ -63,12 +62,35 @@ select_focalunits <- function(df, col = j) {
     ungroup()
 }
 
+# Fixing the C
+draw_assignment_conditional <- function(initial, U, Kj) {
+  df <- initial
+
+  df$Zi <- 0L
+
+  households <- unique(df$j)
+  treated <- households[sample.int(length(households), Kj)]
+
+  df$Wj <- as.integer(df$j %in% treated)
+
+  for (h in treated) {
+    eligible <- which(df$j == h & !(df$i %in% U))
+
+    chosen <- eligible[sample.int(length(eligible), 1)]
+    df$Zi[chosen] <- 1L
+  }
+
+  df
+}
+
+# Calculating the test statistic
 test_spillover <- function(w, y) {
   if (all(w == 0) || all(w == 1)) return(0)
 
-  abs(mean(y[w == 0]) - mean(y[w == 1]))
+  mean(y[w == 1]) - mean(y[w == 0])
 }
 
+# Calculating the p-value
 p_val <- function(B, selected) {
 
   w <- selected$Wj
@@ -97,13 +119,23 @@ p_val <- function(B, selected) {
   list(t0 = t0, t_b = t_b, p = p)
 }
 
-simulate_p <- function(interference, gamma = -0.5, R = 100, B = 1000) {
+#Simulation
+simulate_p <- function(initial, U, interference,
+                       gamma = 0.5, R = 100, B = 1000) {
+
+  Kj <- length(unique(initial$j[initial$Wj == 1]))
 
   replicate(R, {
-    data <- randomization1(N, K, Kj) %>%
-      generate_outcomes(interference = interference, gamma = gamma) %>%
-      select_focalunits()
+    df <- draw_assignment_conditional(initial, U, Kj)
 
-    p_val(B, data)$p
+    df <- generate_outcomes(
+      df,
+      interference = interference,
+      gamma = gamma
+    )
+
+    selected <- df[df$i %in% U, ]
+
+    p_val(B, selected)$p
   })
 }
