@@ -26,7 +26,6 @@ when `interference=TRUE`; otherwise the `gamma = 0`.
 | `example.R` | One simulated assignment; calculates p-values with and without household spillovers |
 | `simulation.R` | Monte Carlo size/power and a rejection-probability curve varying `gamma` |
 | `power_size_graph.png` | Saved output figure |
-| `Test1.R` | Generic Bernoulli-assignment experiment |
 
 ## Details
 

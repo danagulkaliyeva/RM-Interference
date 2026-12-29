@@ -24,7 +24,7 @@ The repository has two active designs:
 |   ├── extension_simulation.R    # Size/power runs and village curve
 |   ├── extension_examples.R      # Hand-constructed examples 
 |   └── results/
-└── Test1.R                       # Optional exploratory script 
+└── FRT.R                       # Very first script for Fischer Randomization Test 
 ```
 
 ## Requirements and running the code
